@@ -1,6 +1,7 @@
 // Up to three store screenshots per game from Steam's public store API (it has no CORS, so the server asks).
 // GET /api/shots?ids=620,400  ->  { "620": [url, url, url], "400": [...] }
 import { NextRequest } from "next/server";
+import { blockBots } from "@/lib/botid";
 
 export const runtime = "nodejs";
 
@@ -20,6 +21,8 @@ async function shots(appId: number): Promise<string[] | null> {
 }
 
 export async function GET(req: NextRequest) {
+  const blocked = await blockBots();
+  if (blocked) return blocked;
   const ids = (req.nextUrl.searchParams.get("ids") ?? "")
     .split(",")
     .filter((x) => /^\d+$/.test(x))

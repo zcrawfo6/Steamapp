@@ -1,6 +1,7 @@
 // Server-side proxy to the EASE-safe Modal API. The browser only ever talks to /api/m/*; the Modal URL and the
 // bearer token stay on the server (MODAL_API_URL, MODAL_API_TOKEN).
 import { NextRequest } from "next/server";
+import { blockBots } from "@/lib/botid";
 
 export const runtime = "nodejs";
 export const maxDuration = 60; // first request after the Modal container scales to zero can take a while
@@ -21,6 +22,8 @@ async function forward(req: NextRequest, path: string[]) {
   const p = path.join("/");
   const route = ROUTES.find(([re]) => re.test(p));
   if (!route) return Response.json({ error: "not found" }, { status: 404 });
+  const blocked = await blockBots();
+  if (blocked) return blocked;
   const base = process.env.MODAL_API_URL;
   const token = process.env.MODAL_API_TOKEN;
   if (!base || !token) return Response.json({ error: "MODAL_API_URL / MODAL_API_TOKEN are not set" }, { status: 500 });
